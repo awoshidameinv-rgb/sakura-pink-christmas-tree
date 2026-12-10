@@ -440,13 +440,68 @@ window.addEventListener('keydown', (e) => {
         }
 
         function createParticles() {
-            const sg=new THREE.SphereGeometry(0.5,32,32); const bg=new THREE.BoxGeometry(0.55,0.55,0.55); const c=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-0.5,0),new THREE.Vector3(0,0.3,0),new THREE.Vector3(0.1,0.5,0),new THREE.Vector3(0.3,0.4,0)]); const cg=new THREE.TubeGeometry(c,16,0.08,8,false);
-            const gm=new THREE.MeshStandardMaterial({color:CONFIG.colors.champagneGold,metalness:1,roughness:0.1,envMapIntensity:2,emissive:0x4a2036,emissiveIntensity:0.3});
-            const grm=new THREE.MeshStandardMaterial({color:CONFIG.colors.deepGreen,metalness:0.2,roughness:0.8,emissive:0x4a1830,emissiveIntensity:0.2});
-            const rm=new THREE.MeshPhysicalMaterial({color:CONFIG.colors.accentRed,metalness:0.3,roughness:0.2,clearcoat:1,emissive:0x3b1c4d});
-            const cm=new THREE.MeshStandardMaterial({map:caneTexture,roughness:0.4});
-            for(let i=0;i<CONFIG.particles.count;i++){const r=Math.random();let m,t;if(r<0.4){m=new THREE.Mesh(bg,grm);t='BOX';}else if(r<0.7){m=new THREE.Mesh(bg,gm);t='GOLD_BOX';}else if(r<0.92){m=new THREE.Mesh(sg,gm);t='GOLD_SPHERE';}else if(r<0.97){m=new THREE.Mesh(sg,rm);t='RED';}else{m=new THREE.Mesh(cg,cm);t='CANE';}const s=0.4+Math.random()*0.5;m.scale.set(s,s,s);m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);mainGroup.add(m);particleSystem.push(new Particle(m,t,false));}
-            const st=new THREE.Mesh(new THREE.OctahedronGeometry(1.2,0),new THREE.MeshStandardMaterial({color:0xffd6e6,emissive:0xff8fbd,emissiveIntensity:1,metalness:1,roughness:0}));st.position.set(0,CONFIG.particles.treeHeight/2+1.2,0);mainGroup.add(st);mainGroup.add(photoMeshGroup);
+            // 樱花花朵：五片柔和花瓣围绕香槟金花蕊，取代原先大面积的方块
+            const sg=new THREE.SphereGeometry(0.5,24,18);
+            const crystalGeo=new THREE.DodecahedronGeometry(0.42,0);
+            const petalGeo=new THREE.SphereGeometry(0.5,18,14);
+            const centerGeo=new THREE.SphereGeometry(0.5,20,16);
+            const petalMats=[
+                new THREE.MeshPhysicalMaterial({color:0xffb8d2,metalness:0.12,roughness:0.28,clearcoat:1,clearcoatRoughness:0.18,emissive:0x5a203d,emissiveIntensity:0.22}),
+                new THREE.MeshPhysicalMaterial({color:0xffd9e7,metalness:0.08,roughness:0.3,clearcoat:1,clearcoatRoughness:0.18,emissive:0x5a203d,emissiveIntensity:0.18}),
+                new THREE.MeshPhysicalMaterial({color:0xf39fbe,metalness:0.16,roughness:0.26,clearcoat:1,emissive:0x5a203d,emissiveIntensity:0.22})
+            ];
+            const centerMat=new THREE.MeshStandardMaterial({color:0xffd88a,metalness:0.9,roughness:0.18,emissive:0x7a3d24,emissiveIntensity:0.28});
+            const pearlMat=new THREE.MeshPhysicalMaterial({color:0xffc5dc,metalness:0.48,roughness:0.18,clearcoat:1,clearcoatRoughness:0.12,emissive:0x4a2036,emissiveIntensity:0.18});
+            const goldMat=new THREE.MeshStandardMaterial({color:0xffd6a0,metalness:1,roughness:0.14,envMapIntensity:2,emissive:0x6b3b35,emissiveIntensity:0.22});
+            const crystalMat=new THREE.MeshPhysicalMaterial({color:0xe7c9ff,metalness:0.62,roughness:0.12,clearcoat:1,emissive:0x39245c,emissiveIntensity:0.2});
+            const redMat=new THREE.MeshPhysicalMaterial({color:0xf28eae,metalness:0.35,roughness:0.18,clearcoat:1,emissive:0x5a203d});
+            const c=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-0.5,0),new THREE.Vector3(0,0.3,0),new THREE.Vector3(0.1,0.5,0),new THREE.Vector3(0.3,0.4,0)]);
+            const cg=new THREE.TubeGeometry(c,16,0.08,8,false);
+            const cm=new THREE.MeshStandardMaterial({color:0xffc5dc,metalness:0.55,roughness:0.22,emissive:0x54243c,emissiveIntensity:0.18});
+
+            function makeSakuraFlower(){
+                const flower=new THREE.Group();
+                for(let j=0;j<5;j++){
+                    const a=j*Math.PI*2/5;
+                    const petal=new THREE.Mesh(petalGeo,petalMats[j%petalMats.length]);
+                    petal.scale.set(0.25,0.39,0.105);
+                    petal.position.set(Math.cos(a)*0.22,Math.sin(a)*0.22,0);
+                    petal.rotation.z=a-Math.PI/2;
+                    flower.add(petal);
+                }
+                const center=new THREE.Mesh(centerGeo,centerMat);
+                center.scale.set(0.14,0.14,0.14);
+                center.position.z=0.09;
+                flower.add(center);
+                return flower;
+            }
+
+            for(let i=0;i<CONFIG.particles.count;i++){
+                const r=Math.random();
+                let m,t;
+                if(r<0.36){
+                    m=makeSakuraFlower(); t='SAKURA';
+                }else if(r<0.66){
+                    m=new THREE.Mesh(sg,pearlMat); t='PINK_PEARL';
+                }else if(r<0.82){
+                    m=new THREE.Mesh(crystalGeo,crystalMat); t='CRYSTAL';
+                }else if(r<0.94){
+                    m=new THREE.Mesh(sg,goldMat); t='GOLD_PEARL';
+                }else if(r<0.98){
+                    m=new THREE.Mesh(sg,redMat); t='ROSE_ORNAMENT';
+                }else{
+                    m=new THREE.Mesh(cg,cm); t='CANE';
+                }
+                const s=(t==='SAKURA'?0.72:0.55)+Math.random()*(t==='SAKURA'?0.42:0.38);
+                m.scale.set(s,s,s);
+                m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
+                mainGroup.add(m);
+                particleSystem.push(new Particle(m,t,false));
+            }
+            const st=new THREE.Mesh(new THREE.OctahedronGeometry(1.2,0),new THREE.MeshStandardMaterial({color:0xffe2ef,emissive:0xff8fbd,emissiveIntensity:1.15,metalness:1,roughness:0}));
+            st.position.set(0,CONFIG.particles.treeHeight/2+1.2,0);
+            mainGroup.add(st);
+            mainGroup.add(photoMeshGroup);
         }
         function createDust(){const g=new THREE.TetrahedronGeometry(0.08,0);const m=new THREE.MeshBasicMaterial({color:0xffeebb,transparent:true,opacity:0.8});for(let i=0;i<CONFIG.particles.dustCount;i++){const ms=new THREE.Mesh(g,m);ms.scale.setScalar(0.5+Math.random());mainGroup.add(ms);particleSystem.push(new Particle(ms,'DUST',true));}}
         function createDefaultPhotos(){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#050505';x.fillRect(0,0,512,512);x.strokeStyle='#f3b7cf';x.lineWidth=15;x.strokeRect(20,20,472,472);x.font='500 60px Times New Roman';x.fillStyle='#f3b7cf';x.textAlign='center';x.fillText("JOYEUX",256,230);x.fillText("NOEL",256,300);createPhotoTexture(c.toDataURL(),'default');}
